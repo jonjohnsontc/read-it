@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs every unit test before a push.
+# Enable once in each clone: git config core.hooksPath .githooks
+# @ref LLP 0000.008#before-a-push — tests run locally while there is no CI
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+
+if [ ! -f Cargo.toml ]; then
+    echo "pre-push: no Cargo.toml yet, so there are no tests to run" >&2
+    exit 0
+fi
+
+echo "pre-push: running all tests" >&2
+exec cargo test --workspace --locked
