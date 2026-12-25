@@ -51,11 +51,21 @@ Pass an extra argument to the provider. Both can be repeated
 
 `--strict`
 
-Fails if an option can't be honored exactly, rather than using the closest one
+Fails if an option can't be honored exactly, rather than using the closest one. Also fails if the provider's current prices and options can't be fetched, rather than using the saved copy
+
+`--max-cost <USD>`
+
+The most a run may cost, by estimate. The default is 5. The final bill can be somewhat higher
+
+`--max-pdf-size <MB>`, `--max-text-size <MB>` and `--max-audio-size <MB>`
+
+The largest PDF, converted text and audio to accept. These can't exceed the provider's own limits
+
+Each limit can also be set with an environment variable: `READ_IT_MAX_COST`, `READ_IT_MAX_PDF_SIZE`, `READ_IT_MAX_TEXT_SIZE` and `READ_IT_MAX_AUDIO_SIZE`. A flag beats a variable
 
 `--quiet, -q`
 
-Sends no output
+Sends no output, except errors. Fails if the provider's current prices and options can't be fetched
 
 `--verbose`
 
