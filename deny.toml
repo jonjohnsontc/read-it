@@ -1,0 +1,32 @@
+# What `cargo deny` accepts from dependencies.
+# @ref LLP 0000.007#dependencies-and-unsafe — vulnerabilities, licenses and crate sources
+# @ref LLP 0000.010.000#dependency-policy
+
+[graph]
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+]
+
+# A vulnerability always fails. An ignore entry must give a reason.
+[advisories]
+yanked = "deny"
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+unused-allowed-license = "allow"
+# `read-it` itself has no license yet and is not published.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

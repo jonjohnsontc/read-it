@@ -1,0 +1,72 @@
+# The checks on each change. Each one is a plain command that also runs locally.
+# @ref LLP 0000.010#jobs — what runs, where, and what blocks a merge
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# @ref LLP 0000.010#security-of-the-workflows — read-only token, versioned images, actions pinned by SHA
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+# The ruleset on `main` requires jobs by name, so renaming one needs a change there.
+# @ref LLP 0000.010.000#required-checks
+jobs:
+  lint:
+    name: Format and Clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    name: Tests (${{ matrix.system }})
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 30
+    strategy:
+      # A failure on one system must not hide the result on another.
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            image: macos-26
+          - system: Linux
+            image: ubuntu-24.04
+          - system: Windows
+            image: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo test --workspace --locked
+
+  coverage:
+    name: Coverage (${{ matrix.system }})
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            image: macos-26
+          - system: Linux
+            image: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo install --locked cargo-llvm-cov@0.9.4
+      - run: scripts/coverage.sh

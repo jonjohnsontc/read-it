@@ -1,0 +1,7 @@
+# The stable Rust that every build uses, here and in CI. Move it by hand, so that a
+# new compiler or Clippy lint cannot break the build unnoticed.
+# @ref LLP 0000.010.000#toolchains-and-tools
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
