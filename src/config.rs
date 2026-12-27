@@ -44,7 +44,7 @@ struct Contents {
 /// Read by itself first, because a newer file may have keys this program rejects.
 #[derive(Deserialize)]
 struct VersionOnly {
-    version: i64,
+    version: Option<i64>,
 }
 
 /// Reads the configuration file. Having none is normal, unless the user named one.
@@ -101,7 +101,10 @@ fn read(path: &Path) -> std::io::Result<String> {
 
 fn parse(path: &Path, text: &str) -> Result<Defaults, ConfigError> {
     let version = match toml::from_str::<VersionOnly>(text) {
-        Ok(contents) => contents.version,
+        Ok(VersionOnly {
+            version: Some(version),
+        }) => version,
+        Ok(_) => return Err(invalid(path, "it needs a line `version = 1`".to_string())),
         Err(error) => return Err(invalid(path, describe(text, &error))),
     };
     if version > VERSION {
@@ -218,6 +221,11 @@ mod tests {
             reason.contains("bitrat") && reason.contains("line 3"),
             "{reason}"
         );
+    }
+
+    #[test]
+    fn a_missing_version_says_what_to_add() {
+        assert!(reason("[defaults]\nstrict = true").contains("version = 1"));
     }
 
     #[test]

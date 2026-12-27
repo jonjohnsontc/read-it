@@ -2,7 +2,7 @@
 //!
 //! @ref LLP 0000.006#validation
 
-use std::fs::{self, File};
+use std::fs;
 use std::io::{BufRead, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -74,9 +74,8 @@ fn reject_ocr_options(settings: &Settings) -> Result<(), Error> {
     Ok(())
 }
 
-fn open(path: &Path) -> Result<File, Error> {
-    open_regular(path)
-        .map_err(|error| Error::File(format!("cannot use {}: {error}", path.display())))
+fn unusable(path: &Path, error: &std::io::Error) -> Error {
+    Error::File(format!("cannot use {}: {error}", path.display()))
 }
 
 fn too_large(path: &Path, max: u64, flag: &str) -> Error {
@@ -90,7 +89,7 @@ fn too_large(path: &Path, max: u64, flag: &str) -> Error {
 /// reading it, because the file can change after this.
 fn check_pdf(path: &Path, limits: &Limits) -> Result<(), Error> {
     let max = limits.pdf_mb.bytes();
-    let file = open(path)?;
+    let file = open_regular(path).map_err(|error| unusable(path, &error))?;
     let size = file.metadata().map_or(u64::MAX, |metadata| metadata.len());
     if size > max {
         return Err(too_large(path, max, "--max-pdf-size"));
@@ -110,10 +109,10 @@ fn check_pdf(path: &Path, limits: &Limits) -> Result<(), Error> {
 /// @ref LLP 0000.007#new-rules — rule 5, the limit is applied while reading
 fn read_markdown(path: &Path, limits: &Limits) -> Result<String, Error> {
     let max = limits.text_mb.bytes();
-    let mut contents = Vec::new();
-    let _ = open(path)?
-        .take(max.saturating_add(1))
-        .read_to_end(&mut contents);
+    // One byte over is enough to see that the file is too large.
+    let contents = open_regular(path)
+        .and_then(|mut file| read_all(&mut file, max.saturating_add(1)))
+        .map_err(|error| unusable(path, &error))?;
     if contents.len() as u64 > max {
         return Err(too_large(path, max, "--max-text-size"));
     }
@@ -125,6 +124,16 @@ fn read_markdown(path: &Path, limits: &Limits) -> Result<String, Error> {
         )));
     }
     Ok(text)
+}
+
+/// Reads up to `max` bytes. A read that fails partway is an error, never a short
+/// text, because narrating half a paper would cost money and look complete.
+fn read_all(source: &mut dyn Read, max: u64) -> std::io::Result<Vec<u8>> {
+    let mut contents = Vec::new();
+    source
+        .take(max)
+        .read_to_end(&mut contents)
+        .map(|_| contents)
 }
 
 /// @ref LLP 0000.006#output-files
@@ -355,6 +364,18 @@ mod tests {
                 2
             );
         }
+    }
+
+    #[test]
+    fn a_read_that_fails_partway_is_an_error() {
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("disk error"))
+            }
+        }
+        assert!(read_all(&mut b"# Start".chain(Broken), 100).is_err());
+        assert_eq!(read_all(&mut &b"# Start"[..], 3).unwrap(), b"# S");
     }
 
     #[test]
