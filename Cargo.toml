@@ -9,6 +9,9 @@ publish = false
 
 # @ref LLP 0000.007#dependencies-and-unsafe — each direct dependency is justified in the change that adds it
 [dependencies]
+clap = { version = "4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
+serde = { version = "1.0.230", features = ["derive"] }
+toml = { version = "1.2.3", default-features = false, features = ["std", "parse", "serde"] }
 
 # @ref LLP 0000.007#panics — untrusted input gives a typed error, never a panic
 [lints.clippy]
@@ -22,3 +25,7 @@ unsafe_code = "forbid"
 # `cargo llvm-cov` sets this on nightly, so that test modules can be left out.
 # @ref LLP 0000.008#the-target
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage_nightly)"] }
+
+[dev-dependencies]
+proptest = "1.12.0"
+tempfile = "3.27.0"
