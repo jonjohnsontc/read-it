@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::terminal::{escape, escape_lines};
+use crate::terminal::escape;
 
 /// Why a run stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,12 +63,7 @@ impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ConfigError::Invalid { path, reason } => {
-                write!(
-                    f,
-                    "{} is not valid: {}",
-                    escape(path),
-                    escape_lines(reason.trim_end())
-                )
+                write!(f, "{} is not valid: {}", escape(path), escape(reason))
             }
             ConfigError::UnsupportedVersion { path, version } => write!(
                 f,
@@ -100,7 +95,7 @@ mod tests {
     // @ref LLP 0000.007#new-rules — rule 1: outside text cannot send escape sequences
     #[test]
     fn every_message_escapes_outside_text() {
-        let bad = || "\u{1b}[2J".to_string();
+        let bad = || "\u{1b}[2J\nerror: forged".to_string();
         let errors = [
             Error::Usage(bad()),
             Error::File(bad()),
@@ -123,7 +118,7 @@ mod tests {
         for error in errors {
             let message = error.to_string();
             assert!(message.contains("\\u{1b}[2J"), "{message}");
-            assert!(!message.contains('\u{1b}'), "{message}");
+            assert!(!message.contains(['\u{1b}', '\n']), "{message}");
         }
     }
 

@@ -9,6 +9,7 @@ pub mod cli;
 pub mod config;
 pub mod context;
 pub mod error;
+mod files;
 pub mod limits;
 pub mod preflight;
 pub mod settings;

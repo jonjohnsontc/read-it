@@ -2,7 +2,6 @@
 //!
 //! @ref LLP 0000.006#configuration-file
 
-use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -12,6 +11,7 @@ use serde::Deserialize;
 use crate::cli::BackendName;
 use crate::context::Environment;
 use crate::error::ConfigError;
+use crate::files::open_regular;
 
 /// The version of the file's format that this program knows.
 const VERSION: i64 = 1;
@@ -87,7 +87,7 @@ fn directory(environment: &Environment) -> Option<PathBuf> {
 
 fn read(path: &Path) -> std::io::Result<String> {
     let mut text = String::new();
-    File::open(path)?
+    open_regular(path)?
         .take(MAX_BYTES + 1)
         .read_to_string(&mut text)?;
     if text.len() as u64 > MAX_BYTES {
@@ -102,7 +102,7 @@ fn read(path: &Path) -> std::io::Result<String> {
 fn parse(path: &Path, text: &str) -> Result<Defaults, ConfigError> {
     let version = match toml::from_str::<VersionOnly>(text) {
         Ok(contents) => contents.version,
-        Err(error) => return Err(invalid(path, error.to_string())),
+        Err(error) => return Err(invalid(path, describe(text, &error))),
     };
     if version > VERSION {
         return Err(ConfigError::UnsupportedVersion {
@@ -115,8 +115,26 @@ fn parse(path: &Path, text: &str) -> Result<Defaults, ConfigError> {
     }
     match toml::from_str::<Contents>(text) {
         Ok(contents) => Ok(contents.defaults),
-        Err(error) => Err(invalid(path, error.to_string())),
+        Err(error) => Err(invalid(path, describe(text, &error))),
     }
+}
+
+/// Says what is wrong on one line, so that a key cannot pass for a line of its own.
+fn describe(text: &str, error: &toml::de::Error) -> String {
+    let start = error.span().unwrap_or_default().start;
+    let index = text
+        .bytes()
+        .take(start)
+        .filter(|byte| *byte == b'\n')
+        .count();
+    let line: String = text
+        .lines()
+        .nth(index)
+        .unwrap_or_default()
+        .chars()
+        .take(80)
+        .collect();
+    format!("line {}, '{}': {}", index + 1, line.trim(), error.message())
 }
 
 fn invalid(path: &Path, reason: String) -> ConfigError {
@@ -200,6 +218,29 @@ mod tests {
             reason.contains("bitrat") && reason.contains("line 3"),
             "{reason}"
         );
+    }
+
+    #[test]
+    fn a_bad_value_is_shown_with_its_key() {
+        let reason = reason("version = 1\n[defaults]\nbitrate = 0\n");
+        assert!(reason.starts_with("line 3, 'bitrate = 0': "), "{reason}");
+    }
+
+    // @ref LLP 0000.007#new-rules — rule 1: a key cannot forge a line of output
+    #[test]
+    fn a_line_break_in_a_key_is_escaped() {
+        let error = parse_text("version = 1\n\"x\\nerror: forged\" = 1")
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("forged") && !error.contains('\n'), "{error}");
+    }
+
+    // Stands in for a pipe, which would hang a test that reached it.
+    #[cfg(unix)]
+    #[test]
+    fn a_device_is_refused() {
+        let error = load_with(&[("READ_IT_CONFIG", Path::new("/dev/null"))]).unwrap_err();
+        assert!(error.to_string().contains("not a regular file"), "{error}");
     }
 
     #[test]

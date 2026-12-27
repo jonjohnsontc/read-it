@@ -25,6 +25,7 @@ use crate::terminal::{escape, escape_lines};
     version,
     override_usage = "read-it [OPTIONS] <PDF|MARKDOWN>\n       read-it <COMMAND>",
     args_conflicts_with_subcommands = true,
+    args_override_self = true,
     disable_help_subcommand = true
 )]
 struct Cli {
@@ -288,6 +289,16 @@ fn parse_with_clap(args: &[OsString]) -> Result<Invocation, clap::Error> {
         return Ok(Invocation::Command(command));
     }
     match (cli.inputs.pop(), cli.inputs.is_empty()) {
+        // @ref LLP 0000.006#commands
+        (Some(input), true) if command.find_subcommand(&input).is_some() => {
+            let name = input.display();
+            Err(command.error(
+                ErrorKind::ArgumentConflict,
+                format!(
+                    "{name} is a command and takes no flags of a run. For a file, give ./{name}"
+                ),
+            ))
+        }
         (Some(input), true) => Ok(Invocation::Run {
             input,
             options: Box::new(cli.options),
@@ -392,6 +403,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_last_strict_flag_wins() {
+        assert_eq!(run_options(&["--strict", "--strict"]).strict(), Some(true));
         assert_eq!(run_options(&[]).strict(), None);
         assert_eq!(run_options(&["--strict"]).strict(), Some(true));
         assert_eq!(
@@ -466,6 +478,7 @@ pub(crate) mod tests {
             &["--audio-option==v", "a.pdf"],
             &["--quiet", "--verbose", "a.pdf"],
             &["list", "--force"],
+            &["--force", "list"],
             &["add", "x"],
             &["a.pdf", "b.pdf"],
             &["--nope", "a.pdf"],
