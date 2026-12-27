@@ -8,12 +8,14 @@ The CLI interface allows for someone to a) convert a PDF to text, and b) narrate
 
 Usage:
 
-`$ read-it [OPTIONS] <SOME-PDF>` 
+`$ read-it [OPTIONS] <SOME-PDF-OR-MARKDOWN>` 
 
 Attempts to OCR a PDF to a text format (markdown) and narrate said text in an `mp3` file. 
 Both the plain text file and audio file will take the same name of the PDF by default (just with the different extension) and be saved in the current working directory
 
-- If either the default text or audio files exist by name in the current working directory, then the user will be prompted to overwrite one or both
+Given a markdown file (`.md` or `.markdown`) instead of a PDF, it skips the OCR step and only narrates. Use this after correcting the text, or to retry a failed narration without paying for OCR again
+
+- If either the default text or audio files exist by name in the current working directory, then the user will be prompted to overwrite them. Any answer but yes stops the run
 
 Options:
 
@@ -63,6 +65,10 @@ The largest PDF, converted text and audio to accept. These can't exceed the prov
 
 Each limit can also be set with an environment variable: `READ_IT_MAX_COST`, `READ_IT_MAX_PDF_SIZE`, `READ_IT_MAX_TEXT_SIZE` and `READ_IT_MAX_AUDIO_SIZE`. A flag beats a variable
 
+`--no-strict`
+
+Turns off `strict` from the configuration file for one run
+
 `--quiet, -q`
 
 Sends no output, except errors. Fails if the provider's current prices and options can't be fetched
@@ -74,7 +80,7 @@ Shows details of each request, without credentials or document content
 Commands:
 
 - `read-it setup`: choose default backends from a preconfigured set
-- `read-it add`: register a model backend
+- `read-it add <NAME> --kind <ocr|audio> --provider <NAME> --model <NAME>`: register a model backend
 - `read-it list`: show the registered backends
 - `read-it remove <NAME>`: remove a backend
 - `read-it refresh [PROVIDER]`: fetch a provider's voices, prices and options again

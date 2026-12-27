@@ -1,0 +1,5 @@
+# @ref LLP 0000.007#panics — the panic lints apply outside tests only
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
