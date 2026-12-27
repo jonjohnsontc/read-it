@@ -1,0 +1,28 @@
+# Dependency checks, on each change and once a day. The daily run finds
+# vulnerabilities published since the last change.
+# @ref LLP 0000.010#jobs
+name: Dependencies
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 13 * * *"
+
+# @ref LLP 0000.010#security-of-the-workflows
+permissions:
+  contents: read
+
+jobs:
+  deny:
+    name: cargo deny
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo install --locked cargo-deny@0.22.3
+      - run: cargo deny --locked check
