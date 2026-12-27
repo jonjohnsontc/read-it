@@ -1,0 +1,24 @@
+[package]
+name = "read-it"
+version = "0.1.0"
+description = "Turn a PDF paper into markdown and a narrated MP3"
+repository = "https://github.com/jonjohnsontc/read-it"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+# @ref LLP 0000.007#dependencies-and-unsafe — each direct dependency is justified in the change that adds it
+[dependencies]
+
+# @ref LLP 0000.007#panics — untrusted input gives a typed error, never a panic
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+
+[lints.rust]
+unsafe_code = "forbid"
+# `cargo llvm-cov` sets this on nightly, so that test modules can be left out.
+# @ref LLP 0000.008#the-target
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage_nightly)"] }

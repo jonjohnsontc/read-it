@@ -1,2 +1,5 @@
 # Listening-test passages, scripts and recordings (LLP 0000.009, Files)
 /listening/
+
+# Cargo build output
+/target/
