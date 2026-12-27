@@ -10,6 +10,8 @@ nightly="nightly-2026-12-20"
 summary=target/coverage-summary.json
 
 rustup toolchain install "$nightly" --profile minimal --component llvm-tools-preview
+# `--no-report` keeps the results of earlier runs, which would count deleted tests.
+cargo "+$nightly" llvm-cov clean --workspace
 cargo "+$nightly" llvm-cov --branch --workspace --locked --no-report
 cargo "+$nightly" llvm-cov report --show-missing-lines
 
