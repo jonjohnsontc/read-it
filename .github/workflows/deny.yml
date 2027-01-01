@@ -23,6 +23,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      # The daily run and pushes to `main` skip this step, and so check everything.
+      # @ref LLP 0000.010.000#changes-to-llp-only
+      - id: scope
+        if: github.event_name == 'pull_request'
+        run: scripts/llp-only.sh >> "$GITHUB_OUTPUT"
       - run: rustup toolchain install
+        if: steps.scope.outputs.llp_only != 'true'
       - run: cargo install --locked cargo-deny@0.22.3
+        if: steps.scope.outputs.llp_only != 'true'
       - run: cargo deny --locked check
+        if: steps.scope.outputs.llp_only != 'true'
